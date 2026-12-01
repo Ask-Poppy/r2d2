@@ -1,8 +1,6 @@
-//! The approved device sounds. Hashes were taken from the firmware's vendored
-//! copy (device HEAD 75a6879c) and proved byte-identical to this source on
-//! 2026-11-12. Seed 1 of each favourite is the approved take. Other seeds were
-//! re-pinned the same day when Simon asked the favourites to vary more per seed.
-//! Change them only when Simon approves a new sound.
+//! Regression lock for the approved Poppy device sounds (re-pinned after the
+//! `sin_u32` + 16-sample control-rate block renderer upgrade). Change only when
+//! intentionally approving a new sound.
 use r2d2_audio::{Config, Cue, CueConfig, CueEngine, Engine, Mood};
 
 fn fnv(pcm: &[i16]) -> u64 {
