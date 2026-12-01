@@ -24,10 +24,10 @@ Measured with `cargo run --release -- bench`:
 
 ## Local Sound Studio
 
-Run the interactive local studio (uses the real Rust renderer; Python stdlib + vanilla JS/SVG only):
+Run the interactive local studio (uses the real Rust renderer; Bun + vanilla JS/SVG with zero npm dependencies):
 
 ```sh
-python3 tools/studio.py
+bun tools/studio.ts
 # Open http://127.0.0.1:8765
 ```
 
@@ -41,8 +41,8 @@ python3 tools/studio.py
 cargo test                                         # Full Rust test suite (34 tests)
 cargo clippy --all-targets -- -D warnings          # Lint check
 cargo run --release -- bench                       # Throughput & struct byte sizes
-python3 tests/studio_http.py                       # Smoke-test running studio on :8765
-python3 tools/sync_firmware.py --check             # Check drift vs ../device/firmware
+bun tests/studio_http.ts                           # Smoke-test running studio on :8765
+bun tools/sync_firmware.ts --check                 # Check drift vs ../device/firmware
 ```
 
 ## Syncing Into Firmware
@@ -50,7 +50,7 @@ python3 tools/sync_firmware.py --check             # Check drift vs ../device/fi
 This crate is the single source of truth for `../device/firmware/rust/vendor/r2d2-audio`:
 
 ```sh
-python3 tools/sync_firmware.py
+bun tools/sync_firmware.ts
 ```
 
 Copies `src/*.rs`, `build.rs`, `poppy.character`, and `poppy.cues` into the firmware vendor crate. Note that shipping firmware currently triggers `Sound::Confirm` on USB plug-in and `Sound::TouchDown` on unplug (`firmware/src/feedback.rs`), while `Act::Charge` remains available as an optional vocal plug-in perk.
