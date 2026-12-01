@@ -1,0 +1,5 @@
+# Poppy's character file. The firmware embeds this file; no Rust changes needed.
+# One performed take per line:   event: ms hz pressure, ms hz pressure, ...
+# Events: wake touched listening thinking reply error success
+# An event with takes here performs them (never the same one twice in a row);
+# other events keep Poppy's built-in voice. Add takes from http://127.0.0.1:8765/hum

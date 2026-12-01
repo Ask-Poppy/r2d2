@@ -1,0 +1,13 @@
+# Poppy Homework Tutor Cue Bank (ages 7–11 · calm technology, zero streaks)
+# Unified vocal micro-cue landmarks:
+#   name: ms hz pressure openness, ... @gain
+#
+# Every cue is performed by Poppy's own vocal tract (WARM/HOLLOW/BRIGHT/CLEAR)
+# and breath packets, deformed coherently per seed (register, span, rubato).
+
+step-done:  0 278 0 0.22, 26 302 0.76 0.38, 60 290 0 0.30, 86 328 0 0.36, 116 372 0.88 0.62, 155 356 0 0.45 @0.64
+hint-nudge: 0 250 0 0.18, 58 238 0.66 0.28, 168 368 0.86 0.86, 225 392 0 0.88 @0.56
+try-again:  0 318 0 0.30, 40 332 0.82 0.38, 92 304 0 0.24, 126 272 0 0.20, 172 246 0.72 0.16, 245 214 0 0.08 @0.62
+idea-chime: 0 296 0 0.30, 52 334 0.72 0.48, 154 466 0.88 0.92, 215 484 0 0.90 @0.54
+solved:     0 268 0 0.24, 64 308 0.80 0.42, 128 296 0 0.34, 168 336 0 0.54, 248 416 0.90 0.88, 335 402 0 0.74 @0.64
+focus-bell: 0 232 0 0.20, 78 260 0.76 0.36, 235 242 0.58 0.24, 340 226 0 0.12 @0.58

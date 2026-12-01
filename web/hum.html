@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Poppy · Direct &amp; Record</title>
+<link rel="stylesheet" href="/style.css">
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/"><span class="brand-dot"></span>Poppy Sound Studio</a>
+    <nav class="nav" aria-label="Studio sections">
+      <a href="/">Soundboard</a>
+      <a href="/cues">Cue Lab</a>
+      <a href="/hum" aria-current="page">Direct &amp; Record</a>
+    </nav>
+    <span class="meta-pill">Saves directly to poppy.character</span>
+  </div>
+</header>
+
+<main>
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">Direct Poppy With Your Voice</span>
+      <h1>Hum a full phrase, let Poppy perform it.</h1>
+      <p class="lead">Choose an event, hum or babble your direction (up to 8 s), and hear Poppy translate your prosody into its own vocal tract with live variations.</p>
+    </div>
+    <div class="kbd-hint"><kbd>R</kbd> record / stop · <kbd>Space</kbd> replay Poppy</div>
+  </div>
+
+  <div class="split">
+    <section class="panel stack">
+      <div>
+        <span class="eyebrow">1. Pick the firmware event you're directing</span>
+        <div class="row" id="events" style="margin-top:8px"></div>
+      </div>
+
+      <div class="row" style="border-top:1px solid var(--line);padding-top:12px;justify-content:space-between">
+        <button id="preview-current" type="button">Hear current Poppy ▶</button>
+        <button id="clear-event" class="btn-danger btn-sm" type="button" hidden>Clear saved takes</button>
+      </div>
+
+      <form id="form" class="stack" style="border-top:1px solid var(--line);padding-top:14px">
+        <div class="field-head">
+          <span class="eyebrow" style="margin:0">2. Translation Feel (Register × Expressiveness)</span>
+          <output id="xy-readout" class="mono" style="font-size:11px;color:var(--muted)">Register 1.00× · Range 1.6×</output>
+        </div>
+        <div class="xy-pad" id="xy-pad" aria-label="Register and Expressiveness pad">
+          <div class="xy-cross-x"></div>
+          <div class="xy-cross-y"></div>
+          <span class="xy-tag" style="left:8px;bottom:6px">Lower · Subtle</span>
+          <span class="xy-tag" style="right:8px;bottom:6px">Higher · Subtle</span>
+          <span class="xy-tag" style="left:8px;top:6px">Lower · Animated</span>
+          <span class="xy-tag" style="right:8px;top:6px">Higher · Droid Wide</span>
+          <div class="xy-puck"></div>
+        </div>
+
+        <div class="row">
+          <button id="record" class="btn-accent btn-rec" type="button" data-rec="false">● Record hum</button>
+          <label class="btn" style="margin:0"><input id="upload" type="file" accept=".wav,audio/wav" hidden>Upload WAV ↑</label>
+          <button id="again" type="submit" disabled>Re-render ↻</button>
+          <button id="shuffle" type="button" disabled>More variations ↻</button>
+        </div>
+      </form>
+
+      <p id="status" class="status" role="status" aria-live="polite">Pick an event, press Record, hum the gesture, and press Stop.</p>
+    </section>
+
+    <aside class="panel stack">
+      <div class="oled-stage" id="oled-stage"></div>
+
+      <div id="empty-hint">
+        <span class="eyebrow">3. Audition &amp; Save to poppy.character</span>
+        <p class="lead" style="margin-top:4px">Your recording, extracted pitch/pressure contour, Poppy's translation, and 3 seeded variations appear here. Save multiple takes—Poppy alternates and never repeats the same one twice.</p>
+      </div>
+
+      <div id="results" class="stack" hidden>
+        <div class="gesture-box">
+          <svg id="contour-svg" class="gesture-svg" style="height:112px;cursor:default" viewBox="0 0 420 112" aria-label="Extracted hum contour"></svg>
+        </div>
+
+        <div class="wave-box">
+          <button id="play-poppy" class="btn-accent" type="button" style="width:36px;height:36px;padding:0;flex:none" aria-label="Play Poppy translation">▶</button>
+          <svg id="wave" class="wave-svg" viewBox="0 0 320 42"><path d="M0 21H320" class="wave-idle"/></svg>
+          <span id="dur" class="mono" style="font-size:11px;color:var(--muted);white-space:nowrap">—</span>
+        </div>
+
+        <div class="macro-grid">
+          <div>
+            <span class="eyebrow">Your hum</span>
+            <audio id="mine" controls></audio>
+          </div>
+          <div>
+            <span class="eyebrow">Poppy translation</span>
+            <audio id="player" controls></audio>
+          </div>
+        </div>
+
+        <div>
+          <span class="eyebrow">3 live variations</span>
+          <div class="var-grid" id="vars"></div>
+        </div>
+
+        <div class="row">
+          <button id="save" class="btn-primary" type="button">Save for “<span id="save-name">sleep</span>” → poppy.character</button>
+          <a id="download" class="btn btn-sm">WAV ↓</a>
+          <a id="keys-download" class="btn btn-sm">Keys ↓</a>
+          <a class="btn btn-sm" href="/">Soundboard →</a>
+        </div>
+
+        <details>
+          <summary style="cursor:pointer;font-size:11px;color:var(--muted)">Extracted contour JSON</summary>
+          <pre id="keys" style="margin-top:8px"></pre>
+        </details>
+      </div>
+    </aside>
+  </div>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="/stage.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let toastTimer = null;
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+const params = new URLSearchParams(location.search);
+let recorder = null, take = null, urls = [], activeEvent = params.get('event') || 'sleep', varSeed = 3, counts = {};
+let registerVal = 1.0, rangeVal = 1.6;
+let latestPoppyBytes = null;
+
+const stage = PoppyStage.mount($('oled-stage'), {
+  posture: 'DIRECT · READY',
+  telemetry: 'poppy.character',
+  caption: 'Press R or ● Record hum to direct Poppy',
+});
+
+PoppyStage.bindXY(
+  $('xy-pad'),
+  { x: 0.5, y: (1.6 - 0.5) / 2.5 },
+  (x, y) => {
+    registerVal = Number((0.75 + x * 0.50).toFixed(2));
+    rangeVal = Number((0.5 + y * 2.5).toFixed(1));
+    $('xy-readout').textContent = `Register ${registerVal.toFixed(2)}× · Range ${rangeVal.toFixed(1)}×`;
+  },
+  () => { if (take) render().catch(e => { $('status').textContent = e.message; }); }
+);
+
+function wav(samples, rate) {
+  const view = new DataView(new ArrayBuffer(44 + 2 * samples.length));
+  const text = (at, s) => [...s].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
+  text(0, 'RIFF'); view.setUint32(4, 36 + 2 * samples.length, true); text(8, 'WAVEfmt ');
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, rate, true); view.setUint32(28, 2 * rate, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  text(36, 'data'); view.setUint32(40, 2 * samples.length, true);
+  samples.forEach((v, i) => view.setInt16(44 + 2 * i, Math.max(-1, Math.min(1, v)) * 32767, true));
+  return new Blob([view], { type: 'audio/wav' });
+}
+const link = blob => { const u = URL.createObjectURL(blob); urls.push(u); return u; };
+
+function drawContourSvg(keysList) {
+  const svg = $('contour-svg');
+  if (!keysList || keysList.length < 2) { svg.innerHTML = ''; return; }
+  const span = Math.max(50, keysList[keysList.length - 1].ms - keysList[0].ms);
+  const t0 = keysList[0].ms;
+  let out = `<text x="10" y="14" class="gesture-label">EXTRACTED CONTOUR (${keysList.length} KEYS · ${Math.round(span)} MS)</text>`;
+  let pPath = '', eFill = `M 14 102`;
+  keysList.forEach((k, i) => {
+    const x = (14 + ((k.ms - t0) / span) * 392).toFixed(1);
+    const py = (64 - Math.max(0, Math.min(1, (k.hz - 130) / 520)) * 42).toFixed(1);
+    const ey = (102 - Math.max(0, Math.min(1, k.pressure)) * 28).toFixed(1);
+    pPath += (i === 0 ? `M ${x} ${py}` : ` L ${x} ${py}`);
+    eFill += ` L ${x} ${ey}`;
+  });
+  const lastX = (14 + ((keysList[keysList.length - 1].ms - t0) / span) * 392).toFixed(1);
+  eFill += ` L ${lastX} 102 Z`;
+  out += `<path d="${eFill}" class="curve-env-fill"/><path d="${pPath}" class="curve-pitch"/>`;
+  keysList.forEach(k => {
+    const x = (14 + ((k.ms - t0) / span) * 392).toFixed(1);
+    const py = (64 - Math.max(0, Math.min(1, (k.hz - 130) / 520)) * 42).toFixed(1);
+    out += `<circle cx="${x}" cy="${py}" r="3.5" fill="#ff5a1f"/>`;
+  });
+  svg.innerHTML = out;
+}
+
+async function loadCharacter() {
+  const r = await fetch('/api/character');
+  const d = await r.json();
+  counts = d.counts || {};
+  if (!d.events.includes(activeEvent)) activeEvent = d.events[0];
+  const wrap = $('events');
+  wrap.innerHTML = '';
+  for (const ev of d.events) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn-sm';
+    b.dataset.ev = ev;
+    const n = counts[ev] || 0;
+    b.textContent = n ? `${ev} (${n})` : ev;
+    b.onclick = () => { activeEvent = ev; updateActive(); };
+    wrap.append(b);
+  }
+  updateActive();
+}
+
+function updateActive() {
+  for (const b of $('events').children) {
+    b.classList.toggle('btn-primary', b.dataset.ev === activeEvent);
+  }
+  $('save-name').textContent = activeEvent;
+  $('clear-event').hidden = !(counts[activeEvent] > 0);
+  stage.setPosture(`DIRECT · ${activeEvent.toUpperCase()}`);
+}
+
+$('preview-current').addEventListener('click', async () => {
+  $('status').textContent = `Rendering current “${activeEvent}”…`;
+  try {
+    const seed = Math.floor(Math.random() * 1e6) + 2;
+    const r = await fetch('/api/scene', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ script: '0 ' + activeEvent, seed }),
+    });
+    if (!r.ok) throw Error((await r.json()).error || 'Could not render');
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    await PoppyStage.playWav(bytes, { stage, mood: 'nod', haptic: true });
+    $('status').textContent = `Playing current “${activeEvent}” (seed ${seed}).`;
+  } catch (e) { $('status').textContent = e.message; }
+});
+
+$('clear-event').addEventListener('click', async () => {
+  const r = await fetch('/api/character-clear', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ event: activeEvent }),
+  });
+  if (r.ok) {
+    const msg = `Cleared saved takes for “${activeEvent}”`;
+    $('status').textContent = msg;
+    showToast(msg);
+    await loadCharacter();
+  }
+});
+
+async function playLatestPoppy() {
+  if (!latestPoppyBytes) return;
+  await PoppyStage.playWav(latestPoppyBytes, {
+    stage,
+    mood: 'warm-smile',
+    haptic: true,
+    onProgress: u => PoppyStage.drawWaveSvg($('wave'), latestPoppyBytes, u < 1 ? u : -1),
+  });
+}
+$('play-poppy').onclick = playLatestPoppy;
+
+async function render() {
+  $('status').textContent = 'Turning your hum into Poppy + live variations…';
+  const query = new URLSearchParams({ register: String(registerVal), range: String(rangeVal), seed: String(varSeed) });
+  const response = await fetch('/api/hum?' + query, { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: take });
+  const result = await response.json();
+  if (!response.ok) throw Error(result.error || 'Could not render the hum.');
+
+  latestPoppyBytes = Uint8Array.from(atob(result.wav), c => c.charCodeAt(0));
+  const durSec = PoppyStage.drawWaveSvg($('wave'), latestPoppyBytes, 0);
+  $('dur').textContent = durSec.toFixed(2) + 's';
+
+  const exactUrl = link(new Blob([latestPoppyBytes], { type: 'audio/wav' }));
+  $('player').src = exactUrl;
+  $('download').href = exactUrl;
+  $('download').download = 'poppy-' + activeEvent + '.wav';
+
+  const parsedKeys = JSON.parse(result.keys);
+  drawContourSvg(parsedKeys);
+  $('keys').textContent = result.keys;
+  $('keys-download').href = link(new Blob([result.keys], { type: 'application/json' }));
+  $('keys-download').download = 'poppy-' + activeEvent + '-keys.json';
+
+  const vars = $('vars');
+  vars.innerHTML = '';
+  for (const [idx, v] of (result.variations || []).entries()) {
+    const vBytes = Uint8Array.from(atob(v.wav), c => c.charCodeAt(0));
+    const card = document.createElement('div');
+    card.className = 'var-card';
+    card.innerHTML = `<small><span>Variation ${idx + 1}</span><span>seed ${v.seed}</span></small><audio controls src="${link(new Blob([vBytes], { type: 'audio/wav' }))}"></audio>`;
+    vars.append(card);
+  }
+  $('empty-hint').hidden = true;
+  $('results').hidden = false;
+  $('shuffle').disabled = false;
+  $('status').textContent = parsedKeys.length + ' keys · ' + result.stats;
+  stage.setCaption(`Translated ${parsedKeys.length} keys · ${result.stats}`);
+  await playLatestPoppy();
+}
+
+async function toggleRecord() {
+  if (recorder) { recorder.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    });
+    const chunks = [];
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = e => chunks.push(e.data);
+    recorder.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      recorder = null;
+      $('record').dataset.rec = 'false';
+      $('record').textContent = '● Record hum';
+      try {
+        const context = new AudioContext();
+        const decoded = await context.decodeAudioData(await new Blob(chunks).arrayBuffer());
+        await context.close();
+        take = wav(decoded.getChannelData(0), decoded.sampleRate);
+        $('mine').src = link(take);
+        $('again').disabled = false;
+        varSeed = 3;
+        await render();
+      } catch (error) { $('status').textContent = error.message; }
+    };
+    recorder.start();
+    $('record').dataset.rec = 'true';
+    $('record').textContent = '■ Stop';
+    stage.setPosture('LISTENING…');
+    stage.triggerMood('listen-perk', 8000);
+    $('status').textContent = `Recording… hum your “${activeEvent}” now.`;
+    setTimeout(() => recorder?.state === 'recording' && recorder.stop(), 8000);
+  } catch (error) { $('status').textContent = 'Microphone unavailable: ' + error.message; }
+}
+
+$('record').addEventListener('click', toggleRecord);
+
+$('upload').addEventListener('change', async e => {
+  const file = e.target.files[0]; if (!file) return;
+  take = file; $('mine').src = link(file); $('again').disabled = false; varSeed = 3;
+  try { await render(); } catch (err) { $('status').textContent = err.message; }
+});
+
+$('shuffle').addEventListener('click', async () => {
+  varSeed = (varSeed + 17) % 10000 + 2;
+  try { await render(); } catch (err) { $('status').textContent = err.message; }
+});
+
+$('save').addEventListener('click', async () => {
+  try {
+    const response = await fetch('/api/character', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event: activeEvent, keys: JSON.parse($('keys').textContent) }),
+    });
+    const result = await response.json();
+    if (!response.ok) throw Error(result.error || 'Could not save.');
+    const msg = `Saved “${result.event}” (${result.takes} take${result.takes > 1 ? 's' : ''} in poppy.character)`;
+    $('status').textContent = msg;
+    showToast(msg);
+    await loadCharacter();
+  } catch (error) { $('status').textContent = error.message; }
+});
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  try { await render(); } catch (error) { $('status').textContent = error.message; }
+});
+
+window.addEventListener('keydown', ev => {
+  if (ev.repeat || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+  if (ev.key.toLowerCase() === 'r' && !ev.metaKey && !ev.ctrlKey) {
+    ev.preventDefault();
+    toggleRecord();
+  } else if (ev.code === 'Space' && latestPoppyBytes) {
+    ev.preventDefault();
+    playLatestPoppy();
+  }
+});
+
+loadCharacter();
+</script>
+</body>
+</html>

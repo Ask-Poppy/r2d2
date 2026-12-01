@@ -1,0 +1,18 @@
+[package]
+name = "r2d2-audio"
+version = "0.1.0"
+edition = "2024"
+description = "Allocation-free procedural droid voice prototype for ESP32-S3"
+license = "MIT"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "r2d2"
+path = "src/bin/r2d2.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

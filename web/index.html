@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Poppy · Soundboard</title>
+<link rel="stylesheet" href="/style.css">
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/"><span class="brand-dot"></span>Poppy Sound Studio</a>
+    <nav class="nav" aria-label="Studio sections">
+      <a href="/" aria-current="page">Soundboard</a>
+      <a href="/cues">Cue Lab</a>
+      <a href="/hum">Direct &amp; Record</a>
+    </nav>
+    <span class="meta-pill">Engine 524 B · Creature 744 B · no_std</span>
+  </div>
+</header>
+
+<main>
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">Playable Repertoire &amp; Polyphonic Sampler</span>
+      <h1>Play Poppy like an instrument.</h1>
+      <p class="lead">Trigger conversational acts, overlap homework guidance micro-cues in real time, and drag the 2D expression pad to steer Poppy's energy and phrasing.</p>
+    </div>
+    <div class="kbd-hint">Keys <kbd>1</kbd>–<kbd>8</kbd> <kbd>Q</kbd>–<kbd>Y</kbd> <kbd>A</kbd>–<kbd>L</kbd> · <kbd>Space</kbd> fresh seed</div>
+  </div>
+
+  <div class="split">
+    <section aria-label="Poppy keycap matrix">
+      <div class="group-label"><span>Conversation</span><span>Keys 1 – 8</span></div>
+      <div class="pads" id="pads-conv"></div>
+
+      <div class="group-label"><span>Guidance &amp; Micro-Voice (polyphonic overlay)</span><span>Keys Q – Y</span></div>
+      <div class="pads" id="pads-tutor"></div>
+
+      <div class="group-label"><span>Lifecycle &amp; Hardware Tactile</span><span>Keys A – L</span></div>
+      <div class="pads" id="pads-body"></div>
+    </section>
+
+    <aside class="panel stack" aria-label="Poppy live stage and expression controls">
+      <div class="oled-stage" id="oled-stage"></div>
+
+      <div>
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <span class="eyebrow" id="sel-kind">CONVERSATIONAL ACT</span>
+            <strong id="sel-title" style="font-size:17px">Hello / Wake</strong>
+          </div>
+          <span id="sel-source" class="meta-pill">Built-in repertoire</span>
+        </div>
+        <p id="sel-desc" class="status" style="margin-top:3px"></p>
+      </div>
+
+      <div class="wave-box">
+        <button id="play-btn" class="btn-accent" type="button" style="width:36px;height:36px;padding:0;flex:none" aria-label="Play fresh take">▶</button>
+        <svg id="wave" class="wave-svg" viewBox="0 0 320 42"><path d="M0 21H320" class="wave-idle"/></svg>
+        <span id="dur" class="mono" style="font-size:11px;color:var(--muted);white-space:nowrap">—</span>
+      </div>
+
+      <div id="xy-wrap">
+        <div class="field-head" style="margin-bottom:6px">
+          <span>2D Expression Pad</span>
+          <output id="xy-readout">Energy 0.50 · Natural pace</output>
+        </div>
+        <div class="xy-pad" id="xy-pad" aria-label="2D Energy and Pace pad">
+          <div class="xy-cross-x"></div>
+          <div class="xy-cross-y"></div>
+          <span class="xy-tag" style="left:8px;bottom:6px">Sleepy · Brief</span>
+          <span class="xy-tag" style="right:8px;bottom:6px">Bright · Snappy</span>
+          <span class="xy-tag" style="left:8px;top:6px">Cozy · Lingering</span>
+          <span class="xy-tag" style="right:8px;top:6px">Lively · Expressive</span>
+          <div class="xy-puck"></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <button id="new-take" class="btn-primary" type="button">Fresh seed ↻</button>
+        <button id="five-takes" type="button">5 seeds</button>
+        <a id="download" class="btn" hidden>WAV ↓</a>
+        <a id="action-link" class="btn btn-sm" href="/hum" style="margin-left:auto">Direct voice →</a>
+      </div>
+
+      <div id="batch-wrap" hidden>
+        <span class="eyebrow" style="margin-bottom:6px">5 seeded phrasings (register, span &amp; rubato)</span>
+        <div class="var-grid" id="batch-grid"></div>
+      </div>
+
+      <p class="status" id="status">Click Poppy's eyes to poke, or tap any keycap.</p>
+    </aside>
+  </div>
+</main>
+
+<script src="/stage.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+
+const ITEMS = {
+  conv: [
+    { id: 'hello',       key: '1', type: 'act', event: 'wake',      mood: 'wake-glow',     title: 'Hello / Wake', sub: '2 phrasings', energy: 0.52, pace: 0.50, spark: 'M4 14 Q26 13 44 6 T86 4', desc: 'Warm waking swell or brisk friendly greeting.' },
+    { id: 'acknowledge', key: '2', type: 'act', event: 'touched',   mood: 'nod',           title: 'Acknowledge',  sub: '3 phrasings', energy: 0.50, pace: 0.45, spark: 'M4 12 Q24 6 42 11 T86 5', desc: 'Warm “mm-hmm!”, brief nod, or bright double-chirp.' },
+    { id: 'listening',   key: '3', type: 'act', event: 'listening', mood: 'listen-perk',   title: 'Listening',    sub: '2 phrasings', energy: 0.46, pace: 0.48, spark: 'M4 14 C34 14 54 10 86 3', desc: 'Attentive “hm? / go on?” rising lift.' },
+    { id: 'working',     key: '4', type: 'act', event: 'thinking',  mood: '',              title: 'Thinking',     sub: '4 phrasings', energy: 0.20, pace: 0.62, spark: 'M4 11 Q24 7 45 11 T86 10', desc: 'Quiet “hmmm…” murmur—tap a Guidance cue on top to hear polyphony!' },
+    { id: 'curious',     key: '5', type: 'act', event: null,        mood: 'curious',       title: 'Curious',      sub: '2 phrasings', energy: 0.50, pace: 0.50, spark: 'M4 12 Q28 15 52 8 T86 2', desc: 'Playful hesitation into rising question (“huh?!”).' },
+    { id: 'got-it',      key: '6', type: 'act', event: 'success',   mood: 'warm-smile',    title: 'Got It',       sub: '2 phrasings', energy: 0.74, pace: 0.52, spark: 'M4 15 L30 11 L58 7 L86 2', desc: 'Rising major triad “ta-da!” or brisk “aha!”' },
+    { id: 'oops',        key: '7', type: 'act', event: 'error',     mood: 'oops',          title: 'Oops',         sub: '2 phrasings', energy: 0.40, pace: 0.48, spark: 'M4 5 Q36 6 56 12 T86 16', desc: 'Honest “uh-oh” falling fourth or soft sigh.' },
+    { id: 'alert',       key: '8', type: 'act', event: 'alert',     mood: 'listen-perk',   title: 'Alert',        sub: '1 phrasing',  energy: 0.88, pace: 0.46, spark: 'M4 12 L22 4 L42 12 L64 4 L86 6', desc: 'Clear rhythmic call for timers & actionable events.' },
+  ],
+  tutor: [
+    { id: 'step-done',   key: 'Q', type: 'patch', mood: 'nod',           haptic: true, title: 'Step Done',  sub: '155 ms · nod',    energy: 0.50, pace: 0.50, spark: 'M4 12 Q20 8 34 12 M50 11 Q68 4 86 6', desc: 'Two-syllable vocal nod (“m-hm”) when a homework step lands.' },
+    { id: 'hint-nudge',  key: 'W', type: 'patch', mood: 'listen-perk',   haptic: true, title: 'Hint Nudge', sub: '225 ms · lift',   energy: 0.50, pace: 0.50, spark: 'M4 13 Q34 15 62 7 T86 3', desc: 'Gentle curious Poppy lift (“hm?”) inviting a closer look.' },
+    { id: 'try-again',   key: 'E', type: 'patch', mood: 'gentle-wiggle', haptic: true, title: 'Try Again',  sub: '245 ms · fall',   energy: 0.50, pace: 0.50, spark: 'M4 7 Q20 5 36 9 M52 11 Q70 14 86 16', desc: 'Honest, calm falling murmur (“mm-mm”)—never a buzzer.' },
+    { id: 'idea-chime',  key: 'R', type: 'patch', mood: 'warm-smile',    haptic: true, title: 'Idea Spark', sub: '215 ms · chirp',  energy: 0.50, pace: 0.50, spark: 'M4 14 Q36 10 64 3 T86 2', desc: 'Light Poppy whistle-chirp (“oh!”) when a connection clicks.' },
+    { id: 'solved',      key: 'T', type: 'patch', mood: 'warm-smile',    haptic: true, title: 'Solved',     sub: '335 ms · settle', energy: 0.50, pace: 0.50, spark: 'M4 13 Q22 8 38 11 M50 10 Q68 3 86 5', desc: 'Anticipation intake into a warm two-syllable resolution.' },
+    { id: 'focus-bell',  key: 'Y', type: 'patch', mood: 'wake-glow',     haptic: false,title: 'Focus Hum',  sub: '340 ms · calm',   energy: 0.50, pace: 0.50, spark: 'M4 13 Q36 8 64 11 T86 14', desc: 'Quiet, low settling hum to begin or wrap up study time.' },
+  ],
+  body: [
+    { id: 'goodbye',      key: 'A', type: 'act',  event: 'sleep',      mood: 'sleep',         title: 'Goodnight',    sub: '5 phrasings', energy: 0.26, pace: 0.58, spark: 'M4 6 Q34 10 62 14 T86 17', desc: 'Good-night, sleepy exhale, lullaby triad, or gentle bye.' },
+    { id: 'head-shake',   key: 'S', type: 'act',  event: 'head-shake', mood: 'gentle-wiggle', title: 'Head Shake',   sub: '3 phrasings', energy: 0.56, pace: 0.46, spark: 'M4 9 L22 6 L42 12 L62 6 L86 11', desc: 'Crisp “uh-uh”, playful “no-no-no”, or quick head-rattle.' },
+    { id: 'charge',       key: 'D', type: 'act',  event: 'charging',   mood: 'wake-glow',     title: 'Charging',     sub: '2 phrasings', energy: 0.65, pace: 0.48, spark: 'M4 15 Q34 12 58 6 T86 3', desc: 'Electric perk on plug-in (softer when asleep or idle).' },
+    { id: 'yawn',         key: 'F', type: 'mood', event: 'idle',       mood: 'sleep',         title: 'Idle (Yawn)',  sub: 'handmade',    energy: 0.15, pace: 0.65, spark: 'M4 13 Q32 6 58 12 T86 17', desc: 'Low rising stagger with two swells and soft exhale.' },
+    { id: 'touch-click',  key: 'G', type: 'cue',  event: null,         mood: '', haptic: true,title: 'Touch Click',  sub: '58 ms · press',energy: 0.50, pace: 0.50, spark: 'M4 15 L14 3 L28 15 L86 15', desc: 'Crisp capacitive press click paired with Haptic::Press.' },
+    { id: 'touch-down',   key: 'H', type: 'cue',  event: null,         mood: '', haptic: true,title: 'Touch Down',   sub: '250 ms · lift',energy: 0.50, pace: 0.50, spark: 'M4 14 L18 6 Q42 15 86 15', desc: 'Soft release thump paired with Haptic::Release.' },
+    { id: 'loading-tick', key: 'J', type: 'cue',  event: null,         mood: '', haptic: true,title: 'Loading Tick', sub: '14 ms · tick', energy: 0.50, pace: 0.50, spark: 'M4 15 L12 8 L20 15 L86 15', desc: 'Ultra-soft tactile tick during quiet thinking.' },
+    { id: 'confirm',      key: 'K', type: 'cue',  event: null,         mood: 'nod',haptic:true,title:'Confirm',      sub: '145 ms · ok',  energy: 0.50, pace: 0.50, spark: 'M4 14 L18 7 L30 14 L46 4 L62 14 L86 14', desc: 'Clean two-tap confirm for settings or pairing.' },
+    { id: 'reset-warn',   key: 'L', type: 'cue',  event: null,         mood: 'oops',haptic:true,title:'Reset Warn',  sub: '190 ms · hold',energy: 0.50, pace: 0.50, spark: 'M4 10 L26 10 L36 15 L56 10 L86 15', desc: 'Low tactile double-pulse during factory-reset hold.' },
+  ],
+};
+
+const ALL = [...ITEMS.conv, ...ITEMS.tutor, ...ITEMS.body];
+const KEY_MAP = Object.fromEntries(ALL.map(it => [it.key.toLowerCase(), it]));
+
+let selected = ITEMS.conv[0];
+let seed = 2;
+let charCounts = {};
+let activeUrl = null;
+let latestBytes = null;
+
+const stage = PoppyStage.mount($('oled-stage'), {
+  posture: 'AWAKE · READY',
+  telemetry: '48 kHz · 524 B',
+  caption: 'Move cursor · click eyes to poke · press [1–8, Q–Y]',
+  onPoke: () => selectItem(ITEMS.conv[1], true),
+});
+
+const xy = PoppyStage.bindXY(
+  $('xy-pad'),
+  { x: selected.energy, y: selected.pace },
+  (x, y) => {
+    selected.energy = Number(x.toFixed(2));
+    selected.pace = Number(y.toFixed(2));
+    updateXYReadout();
+  },
+  () => playItem(selected, nextSeed())
+);
+
+function updateXYReadout() {
+  if (selected.type === 'patch') {
+    $('xy-readout').textContent = `Warmth ${selected.energy.toFixed(2)} · Liveliness ${selected.pace.toFixed(2)}`;
+  } else {
+    const durMs = paceToDuration(selected.pace);
+    $('xy-readout').textContent = `Energy ${selected.energy.toFixed(2)} · ${durMs ? durMs + ' ms' : 'Natural pace'}`;
+  }
+}
+
+function paceToDuration(p) {
+  if (Math.abs(p - 0.5) < 0.07) return 0;
+  return Math.round(240 + p * 1260);
+}
+
+function buildPads() {
+  for (const [group, list] of Object.entries(ITEMS)) {
+    const el = $('pads-' + group);
+    el.innerHTML = '';
+    for (const item of list) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      const saved = item.event ? (charCounts[item.event] || 0) : 0;
+      b.className = 'pad' + (saved ? ' has-custom' : '');
+      b.dataset.id = item.id;
+      b.innerHTML = `
+        <div class="pad-top">
+          <span class="pad-key">${item.key}</span>
+          ${saved ? `<span class="pad-badge">${saved} hum</span>` : `<span class="pad-led"></span>`}
+        </div>
+        <svg class="pad-spark" viewBox="0 0 90 18" aria-hidden="true"><path d="${item.spark}"/></svg>
+        <div>
+          <div class="pad-title">${item.title}</div>
+          <div class="pad-sub">${item.sub}</div>
+        </div>
+      `;
+      b.onclick = () => selectItem(item, true);
+      el.append(b);
+    }
+  }
+  syncSelectionUI();
+}
+
+function syncSelectionUI() {
+  document.querySelectorAll('.pad').forEach(p => {
+    p.setAttribute('aria-pressed', String(p.dataset.id === selected.id));
+  });
+  $('sel-kind').textContent =
+    selected.type === 'patch' ? 'GUIDANCE MICRO-VOICE' :
+    selected.type === 'cue' ? 'HARDWARE TACTILE CUE' :
+    selected.type === 'mood' ? 'HANDMADE CONTOUR' : 'CONVERSATIONAL ACT';
+  $('sel-title').textContent = selected.title;
+  $('sel-desc').textContent = selected.desc;
+  const saved = selected.event ? (charCounts[selected.event] || 0) : 0;
+  $('sel-source').textContent =
+    selected.type === 'patch' ? 'poppy.cues' :
+    saved ? `${saved} directed in poppy.character` : 'Built-in repertoire';
+
+  $('xy-wrap').hidden = selected.type === 'cue' || selected.type === 'mood';
+  xy.set(selected.energy, selected.pace);
+  updateXYReadout();
+  $('five-takes').hidden = selected.type === 'cue';
+
+  if (selected.type === 'patch') {
+    $('action-link').hidden = false;
+    $('action-link').textContent = 'Sculpt curve →';
+    $('action-link').href = '/cues#' + encodeURIComponent(selected.id);
+  } else if (selected.event) {
+    $('action-link').hidden = false;
+    $('action-link').textContent = 'Direct voice →';
+    $('action-link').href = '/hum?event=' + encodeURIComponent(selected.event);
+  } else {
+    $('action-link').hidden = true;
+  }
+  $('batch-wrap').hidden = true;
+}
+
+function selectItem(item, playNow) {
+  selected = item;
+  syncSelectionUI();
+  if (playNow) playItem(item, nextSeed());
+}
+
+function nextSeed() {
+  seed = ((seed * 1664525 + 1013904223) >>> 0) % 99991 + 2;
+  return seed;
+}
+
+async function fetchWavBytes(item, s) {
+  if (item.type === 'patch') {
+    const r = await fetch('/api/patch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: item.id,
+        material: item.energy,
+        bounce: item.pace,
+        seed: s,
+      }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw Error(d.error || 'Cue error');
+    return Uint8Array.from(atob(d.wav), c => c.charCodeAt(0));
+  }
+  if (item.type === 'cue') {
+    const r = await fetch('/api/cue', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mood: item.id, pitch: 1, gain: 1, seed: s }),
+    });
+    if (!r.ok) throw Error('Could not render cue');
+    return new Uint8Array(await r.arrayBuffer());
+  }
+  if (item.type === 'mood') {
+    const r = await fetch('/api/render', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mood: item.id, seed: s }),
+    });
+    if (!r.ok) throw Error('Could not render mood');
+    return new Uint8Array(await r.arrayBuffer());
+  }
+  const r = await fetch('/api/gen', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      act: item.id,
+      energy: item.energy,
+      duration: paceToDuration(item.pace),
+      seed: s,
+    }),
+  });
+  if (!r.ok) throw Error('Could not generate take');
+  return new Uint8Array(await r.arrayBuffer());
+}
+
+async function playItem(item, s) {
+  const padEl = document.querySelector(`.pad[data-id="${item.id}"]`);
+  if (padEl) padEl.classList.add('playing');
+  stage.setPosture(item.title.toUpperCase());
+  stage.setTelemetry(`SEED ${s} · 48 kHz`);
+
+  try {
+    const bytes = await fetchWavBytes(item, s);
+    latestBytes = bytes;
+    const durSec = PoppyStage.drawWaveSvg($('wave'), bytes, 0);
+    $('dur').textContent = durSec.toFixed(2) + 's';
+
+    if (activeUrl) URL.revokeObjectURL(activeUrl);
+    activeUrl = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
+    $('download').href = activeUrl;
+    $('download').download = `poppy-${item.id}-s${s}.wav`;
+    $('download').hidden = false;
+
+    stage.setCaption(`${item.title} · seed ${s}`);
+    $('status').textContent = `Playing ${item.title} (seed ${s}) — tap another pad to layer!`;
+
+    await PoppyStage.playWav(bytes, {
+      stage,
+      mood: item.mood,
+      haptic: item.haptic,
+      onProgress: u => {
+        if (selected.id === item.id && latestBytes === bytes) {
+          PoppyStage.drawWaveSvg($('wave'), bytes, u < 1 ? u : -1);
+        }
+      },
+      onEnded: () => {
+        if (padEl) padEl.classList.remove('playing');
+      },
+    });
+  } catch (e) {
+    if (padEl) padEl.classList.remove('playing');
+    $('status').textContent = e.message;
+  }
+}
+
+$('play-btn').onclick = () => playItem(selected, nextSeed());
+$('new-take').onclick = () => playItem(selected, nextSeed());
+
+$('five-takes').onclick = async () => {
+  $('status').textContent = `Rendering 5 varied takes of ${selected.title}…`;
+  $('five-takes').disabled = true;
+  const grid = $('batch-grid');
+  grid.innerHTML = '';
+  $('batch-wrap').hidden = false;
+  try {
+    const seeds = [2, 7, 19, 41, 88].map(x => x + (seed % 17));
+    for (const [idx, s] of seeds.entries()) {
+      const bytes = await fetchWavBytes(selected, s);
+      const u = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
+      const card = document.createElement('div');
+      card.className = 'var-card';
+      card.innerHTML = `<small><span>Take ${idx + 1}</span><span>seed ${s}</span></small><audio controls src="${u}"></audio>`;
+      grid.append(card);
+    }
+    $('status').textContent = `5 takes ready for ${selected.title}.`;
+  } catch (e) {
+    $('status').textContent = e.message;
+  } finally {
+    $('five-takes').disabled = false;
+  }
+};
+
+window.addEventListener('keydown', ev => {
+  if (ev.repeat || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+  if (ev.code === 'Space') {
+    ev.preventDefault();
+    playItem(selected, nextSeed());
+    return;
+  }
+  const hit = KEY_MAP[ev.key.toLowerCase()];
+  if (hit && !ev.metaKey && !ev.ctrlKey && !ev.altKey) {
+    ev.preventDefault();
+    selectItem(hit, true);
+  }
+});
+
+(async () => {
+  try {
+    const r = await fetch('/api/character');
+    if (r.ok) charCounts = (await r.json()).counts || {};
+  } catch (_) {}
+  buildPads();
+})();
+</script>
+</body>
+</html>

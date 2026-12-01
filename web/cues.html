@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Poppy · Cue Lab</title>
+<link rel="stylesheet" href="/style.css">
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/"><span class="brand-dot"></span>Poppy Sound Studio</a>
+    <nav class="nav" aria-label="Studio sections">
+      <a href="/">Soundboard</a>
+      <a href="/cues" aria-current="page">Cue Lab</a>
+      <a href="/hum">Direct &amp; Record</a>
+    </nav>
+    <span class="meta-pill">PatchEngine 56 B · poppy.cues · no_std</span>
+  </div>
+</header>
+
+<main>
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">Guidance &amp; Vocal Micro-Cues</span>
+      <h1>Hum or sculpt Poppy's micro-voice.</h1>
+      <p class="lead">Every guidance cue is a tiny 2- to 6-landmark vocal trajectory with real silent pauses. Drag landmarks, double-click the canvas to add one, or hum into your mic.</p>
+    </div>
+    <div class="kbd-hint">Keys <kbd>1</kbd>–<kbd>6</kbd> select · <kbd>Space</kbd> fresh seed · Double-click curve to add knot</div>
+  </div>
+
+  <div class="split">
+    <section aria-label="Homework guidance pads">
+      <div class="group-label"><span>Guidance &amp; Micro-Voice</span><span>Keys 1 – 6</span></div>
+      <div class="pads" id="pads-tutor"></div>
+
+      <div id="custom-wrap" hidden>
+        <div class="group-label"><span>Custom Cues in poppy.cues</span><span>Saved</span></div>
+        <div class="pads" id="pads-custom"></div>
+      </div>
+
+      <div class="panel stack" style="margin-top:16px">
+        <div class="field-head">
+          <span class="eyebrow" style="margin:0">2D Prosody Shaper (Macro Feel)</span>
+          <output id="xy-readout" class="mono" style="font-size:11px;color:var(--muted)">Warmth 0.50 · Liveliness 0.50</output>
+        </div>
+        <div class="xy-pad" id="xy-pad" aria-label="2D Warmth and Liveliness shaper">
+          <div class="xy-cross-x"></div>
+          <div class="xy-cross-y"></div>
+          <span class="xy-tag" style="left:8px;bottom:6px">Warm Chest · Steady</span>
+          <span class="xy-tag" style="right:8px;bottom:6px">Clear Whistle · Steady</span>
+          <span class="xy-tag" style="left:8px;top:6px">Warm Chest · Wide Arc</span>
+          <span class="xy-tag" style="right:8px;top:6px">Clear Whistle · Bouncy</span>
+          <div class="xy-puck"></div>
+        </div>
+        <div class="row" style="justify-content:space-between">
+          <div class="row" style="gap:6px">
+            <button id="mod-focus" class="chip-toggle" type="button" aria-pressed="false">Focus Mode (Calm)</button>
+            <button id="mod-anticipate" class="chip-toggle" type="button" aria-pressed="false">Anticipate Pickup</button>
+          </div>
+          <button id="reset-macro" class="btn-sm" type="button">Center (0.50)</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel stack" aria-label="Selected cue Gesture Sculptor">
+      <div class="oled-stage" id="oled-stage"></div>
+
+      <div class="row" style="justify-content:space-between;align-items:flex-start">
+        <div>
+          <span class="eyebrow" id="sel-kind">VOCAL MICRO-CUE</span>
+          <strong id="sel-title" style="font-size:17px">Step Done</strong>
+          <p id="sel-desc" class="status" style="margin-top:2px"></p>
+        </div>
+        <button id="hum-btn" class="btn-sm btn-rec" type="button" data-rec="false" title="Hum a short 1–2 syllable cue into your mic">● Hum a cue</button>
+      </div>
+
+      <div class="gesture-box">
+        <svg id="gesture-svg" class="gesture-svg" viewBox="0 0 420 176" aria-label="Interactive vocal gesture curve editor"></svg>
+        <div class="knot-bar">
+          <span id="knot-readout">L2 · 302 Hz · prs 0.76</span>
+          <label class="row" style="gap:5px;font-size:11px;color:var(--ink)" title="Vocal openness at selected landmark (warm → clear)">
+            Open
+            <input id="knot-open" type="range" min="0" max="1" step="0.02" value="0.38" style="width:72px">
+            <output id="knot-open-val" style="min-width:26px">0.38</output>
+          </label>
+          <span class="row" style="gap:4px">
+            <button id="add-knot" class="btn-sm" type="button" style="padding:2px 7px;font-size:11px">+ Knot</button>
+            <button id="del-knot" class="btn-sm" type="button" style="padding:2px 7px;font-size:11px">− Knot</button>
+          </span>
+        </div>
+      </div>
+
+      <div class="wave-box">
+        <button id="play-btn" class="btn-accent" type="button" style="width:36px;height:36px;padding:0;flex:none" aria-label="Play cue">▶</button>
+        <svg id="wave" class="wave-svg" viewBox="0 0 320 42"><path d="M0 21H320" class="wave-idle"/></svg>
+        <span id="dur" class="mono" style="font-size:11px;color:var(--muted);white-space:nowrap">—</span>
+      </div>
+
+      <div class="row">
+        <button id="new-take" class="btn-primary" type="button">Fresh seed ↻</button>
+        <button id="five-takes" type="button">5 seeds</button>
+        <button id="wav-btn" type="button">WAV ↓</button>
+      </div>
+
+      <div id="batch-wrap" hidden>
+        <span class="eyebrow" style="margin-bottom:6px">5 fresh takes (seeded register, span &amp; rubato)</span>
+        <div class="var-grid" id="batch-grid"></div>
+      </div>
+
+      <details style="border-top:1px solid var(--line);padding-top:12px">
+        <summary style="cursor:pointer;font-size:12px;color:var(--muted);font-weight:550">Level, transpose &amp; save to poppy.cues</summary>
+        <div class="stack" style="margin-top:10px">
+          <div class="macro-grid">
+            <div class="field" style="margin:0">
+              <div class="field-head"><label for="gain">Cue Level (@gain)</label><output id="gain-val">0.64</output></div>
+              <input id="gain" type="range" min="0.15" max="1.0" step="0.02" value="0.64">
+            </div>
+            <div class="field" style="margin:0">
+              <div class="field-head"><label for="semitones">Transpose</label><output id="semi-val">0 st</output></div>
+              <input id="semitones" type="range" min="-12" max="12" step="1" value="0">
+            </div>
+          </div>
+
+          <pre id="spec-line" style="font-size:11px;user-select:all"></pre>
+
+          <div class="row">
+            <input id="save-name" type="text" value="step-done" placeholder="cue-name" style="flex:1">
+            <button id="save-btn" class="btn-primary" type="button">Save to poppy.cues</button>
+          </div>
+        </div>
+      </details>
+
+      <p class="status" id="status">Drag any landmark on the curve, or press Space for a fresh take.</p>
+    </aside>
+  </div>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="/stage.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+
+const BUILTIN_META = {
+  'step-done':  { key: '1', mood: 'nod',           haptic: true,  title: 'Step Done',  sub: '155 ms · warm nod',    desc: 'Understated two-syllable nod (“m-hm”) when a step lands.' },
+  'hint-nudge': { key: '2', mood: 'listen-perk',   haptic: true,  title: 'Hint Nudge', sub: '225 ms · soft lift',   desc: 'Gentle curious Poppy lift (“hm?”) inviting a closer look.' },
+  'try-again':  { key: '3', mood: 'gentle-wiggle', haptic: true,  title: 'Try Again',  sub: '245 ms · gentle fall', desc: 'Honest, calm falling murmur (“mm-mm”)—never a buzzer.' },
+  'idea-chime': { key: '4', mood: 'warm-smile',    haptic: true,  title: 'Idea Spark', sub: '215 ms · clear chirp', desc: 'Light Poppy whistle-chirp (“oh!”) when a connection clicks.' },
+  'solved':     { key: '5', mood: 'warm-smile',    haptic: true,  title: 'Solved',     sub: '335 ms · warm settle', desc: 'Subtle vocal pickup into a warm two-syllable resolution.' },
+  'focus-bell': { key: '6', mood: 'wake-glow',     haptic: false, title: 'Focus Hum',  sub: '340 ms · calm hum',    desc: 'Quiet, low settling hum to begin or wrap up study time.' },
+};
+
+const MAX_KNOTS = 6;
+const HZ_MIN = 150, HZ_MAX = 620;
+const PAD_L = 34, PAD_R = 14, W = 420;
+const PITCH_TOP = 16, PITCH_BOT = 84;
+const ENV_TOP = 104, ENV_BOT = 164;
+
+let bank = {};
+let activeName = location.hash ? decodeURIComponent(location.hash.slice(1)) : 'step-done';
+if (!(activeName in BUILTIN_META)) activeName = 'step-done';
+let selectedIdx = 1;
+let seed = 2;
+let recorder = null;
+let playheadU = -1;
+let latestBytes = null;
+
+let state = {
+  knots: [
+    { ms: 0, hz: 278, pressure: 0, openness: 0.22 },
+    { ms: 26, hz: 302, pressure: 0.76, openness: 0.38 },
+    { ms: 60, hz: 290, pressure: 0, openness: 0.30 },
+    { ms: 86, hz: 328, pressure: 0, openness: 0.36 },
+    { ms: 116, hz: 372, pressure: 0.88, openness: 0.62 },
+    { ms: 155, hz: 356, pressure: 0, openness: 0.45 },
+  ],
+  gain: 0.64,
+  material: 0.50,
+  bounce: 0.50,
+};
+
+const stage = PoppyStage.mount($('oled-stage'), {
+  posture: 'CUE LAB · SCULPT',
+  telemetry: 'PatchEngine 56 B',
+  caption: 'Drag landmarks or hum a 1–2 syllable cue',
+  onPoke: () => audition(nextSeed()),
+});
+
+const xy = PoppyStage.bindXY(
+  $('xy-pad'),
+  { x: 0.50, y: 0.50 },
+  (x, y) => {
+    state.material = Number(x.toFixed(2));
+    state.bounce = Number(y.toFixed(2));
+    $('xy-readout').textContent = `Warmth ${state.material.toFixed(2)} · Liveliness ${state.bounce.toFixed(2)}`;
+  },
+  () => audition(nextSeed())
+);
+
+$('reset-macro').onclick = () => {
+  state.material = 0.50;
+  state.bounce = 0.50;
+  xy.set(0.50, 0.50);
+  $('xy-readout').textContent = 'Warmth 0.50 · Liveliness 0.50';
+  audition(nextSeed());
+};
+
+function nextSeed() {
+  seed = ((seed * 1664525 + 1013904223) >>> 0) % 99991 + 2;
+  return seed;
+}
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function smooth(u) { const x = clamp(u, 0, 1); return x * x * (3 - 2 * x); }
+
+function parseKnots(spec) {
+  const [body, gPart] = spec.split('@');
+  const gain = gPart !== undefined ? parseFloat(gPart.trim()) : 0.58;
+  const parsed = [];
+  for (const seg of body.split(',')) {
+    const nums = seg.trim().split(/\s+/).filter(Boolean).map(Number);
+    if (nums.length < 3 || nums.some(Number.isNaN)) continue;
+    const [ms, hz, pressure] = nums;
+    const openness = nums.length >= 4 ? nums[3] : clamp(0.22 + 0.68 * pressure, 0, 1);
+    parsed.push({ ms, hz: clamp(hz, 90, 1600), pressure: clamp(pressure, 0, 1), openness: clamp(openness, 0, 1) });
+  }
+  if (parsed.length >= 2) {
+    const base = parsed[0].ms;
+    parsed.forEach(k => { k.ms = Math.max(0, k.ms - base); });
+  }
+  return { knots: parsed.slice(0, MAX_KNOTS), gain: Number.isFinite(gain) ? clamp(gain, 0.1, 1.0) : 0.58 };
+}
+
+function parseSpecToState(spec) {
+  const { knots, gain } = parseKnots(spec);
+  if (knots.length >= 2) {
+    state.knots = knots;
+    state.gain = gain;
+    selectedIdx = Math.min(selectedIdx, state.knots.length - 1);
+    if (selectedIdx === 0 && state.knots.length > 1) selectedIdx = 1;
+  }
+}
+
+// Build a mini sparkline SVG path from any spec string in poppy.cues
+function sparkFromSpec(spec) {
+  if (!spec) return 'M4 12 Q45 6 86 12';
+  const { knots } = parseKnots(spec);
+  if (knots.length < 2) return 'M4 12 L86 12';
+  const span = Math.max(20, knots[knots.length - 1].ms);
+  let d = '';
+  for (let i = 0; i < knots.length - 1; i++) {
+    const a = knots[i], b = knots[i + 1];
+    if (a.pressure <= 0.001 && b.pressure <= 0.001) continue;
+    for (let s = 0; s <= 8; s++) {
+      const u = s / 8;
+      const sm = smooth(u);
+      const x = 4 + ((a.ms + (b.ms - a.ms) * u) / span) * 82;
+      const hz = a.hz + (b.hz - a.hz) * sm;
+      const y = 16 - clamp((hz - 190) / 310, 0, 1) * 14;
+      d += (s === 0 ? ` M${x.toFixed(1)} ${y.toFixed(1)}` : ` L${x.toFixed(1)} ${y.toFixed(1)}`);
+    }
+  }
+  return d.trim() || 'M4 12 L86 12';
+}
+
+function formatSpec() {
+  const body = state.knots
+    .map(k => `${Math.round(k.ms)} ${Math.round(k.hz)} ${k.pressure.toFixed(2)} ${k.openness.toFixed(2)}`)
+    .join(', ');
+  return `${body} @${state.gain.toFixed(2)}`;
+}
+
+function spanMs() { return Math.max(40, state.knots[state.knots.length - 1].ms); }
+function msToX(ms) { return PAD_L + (ms / spanMs()) * (W - PAD_L - PAD_R); }
+function xToMs(x) { return clamp(((x - PAD_L) / (W - PAD_L - PAD_R)) * spanMs(), 0, 1200); }
+function hzToY(hz) {
+  const u = (clamp(hz, HZ_MIN, HZ_MAX) - HZ_MIN) / (HZ_MAX - HZ_MIN);
+  return PITCH_BOT - u * (PITCH_BOT - PITCH_TOP);
+}
+function yToHz(y) {
+  const u = 1 - clamp((y - PITCH_TOP) / (PITCH_BOT - PITCH_TOP), 0, 1);
+  return Math.round(HZ_MIN + u * (HZ_MAX - HZ_MIN));
+}
+function prsToY(p) { return ENV_BOT - clamp(p, 0, 1) * (ENV_BOT - ENV_TOP); }
+function yToPrs(y) { return clamp(1 - (y - ENV_TOP) / (ENV_BOT - ENV_TOP), 0, 1); }
+function openColor(opn) {
+  const t = clamp(opn, 0, 1);
+  return `rgb(${Math.round(180 + 75 * t)},${Math.round(80 + 30 * t)},${Math.round(12 + 19 * t)})`;
+}
+
+function updateKnotToolbar() {
+  const k = state.knots[selectedIdx] || state.knots[0];
+  $('knot-readout').textContent = `L${selectedIdx + 1} · ${Math.round(k.ms)} ms · ${Math.round(k.hz)} Hz · prs ${k.pressure.toFixed(2)}`;
+  $('knot-open').value = k.openness.toFixed(2);
+  $('knot-open-val').textContent = k.openness.toFixed(2);
+  $('add-knot').disabled = state.knots.length >= MAX_KNOTS;
+  $('del-knot').disabled = state.knots.length <= 2 || selectedIdx === 0 || selectedIdx === state.knots.length - 1;
+  $('spec-line').textContent = `${$('save-name').value || 'custom'}: ${formatSpec()}`;
+}
+
+function renderGestureCanvas() {
+  const svg = $('gesture-svg');
+  const ks = state.knots;
+  const total = Math.round(spanMs());
+
+  let out = `
+    <line x1="${PAD_L}" y1="${PITCH_TOP}" x2="${W - PAD_R}" y2="${PITCH_TOP}" class="gesture-grid"/>
+    <line x1="${PAD_L}" y1="${PITCH_BOT}" x2="${W - PAD_R}" y2="${PITCH_BOT}" class="gesture-grid"/>
+    <line x1="${PAD_L}" y1="94" x2="${W - PAD_R}" y2="94" class="gesture-divider"/>
+    <line x1="${PAD_L}" y1="${ENV_BOT}" x2="${W - PAD_R}" y2="${ENV_BOT}" class="gesture-grid"/>
+    <text x="4" y="${PITCH_TOP + 8}" class="gesture-label">620</text>
+    <text x="4" y="${PITCH_BOT}" class="gesture-label">150</text>
+    <text x="${PAD_L + 2}" y="${PITCH_TOP + 9}" class="gesture-label">MELODY (HZ)</text>
+    <text x="${PAD_L + 2}" y="${ENV_TOP + 8}" class="gesture-label">VOICE PRESSURE &amp; OPENNESS</text>
+    <text x="${W - PAD_R - 42}" y="${ENV_BOT + 11}" class="gesture-label">${total} ms</text>
+  `;
+
+  let envLine = '';
+  let envFill = `M ${msToX(ks[0].ms).toFixed(1)} ${ENV_BOT}`;
+  for (let i = 0; i < ks.length - 1; i++) {
+    const a = ks[i], b = ks[i + 1];
+    const silent = a.pressure <= 0.001 && b.pressure <= 0.001;
+    let pSeg = '';
+    const steps = 18;
+    for (let s = 0; s <= steps; s++) {
+      const u = s / steps;
+      const sm = smooth(u);
+      const x = msToX(a.ms + (b.ms - a.ms) * u).toFixed(1);
+      const py = hzToY(a.hz + (b.hz - a.hz) * sm).toFixed(1);
+      const ey = prsToY(a.pressure + (b.pressure - a.pressure) * sm).toFixed(1);
+      pSeg += (s === 0 ? `M ${x} ${py}` : ` L ${x} ${py}`);
+      envLine += (i === 0 && s === 0 ? `M ${x} ${ey}` : ` L ${x} ${ey}`);
+      envFill += ` L ${x} ${ey}`;
+    }
+    out += `<path d="${pSeg}" class="${silent ? 'curve-pitch-ghost' : 'curve-pitch'}"/>`;
+  }
+  envFill += ` L ${msToX(ks[ks.length - 1].ms).toFixed(1)} ${ENV_BOT} Z`;
+  out += `<path d="${envFill}" class="curve-env-fill"/><path d="${envLine}" class="curve-env-line"/>`;
+
+  if (playheadU >= 0 && playheadU < 1) {
+    const px = (PAD_L + playheadU * (W - PAD_L - PAD_R)).toFixed(1);
+    out += `<line x1="${px}" y1="10" x2="${px}" y2="168" class="gesture-playhead"/>`;
+  }
+
+  ks.forEach((k, i) => {
+    const x = msToX(k.ms).toFixed(1);
+    const py = hzToY(k.hz).toFixed(1);
+    const ey = prsToY(k.pressure).toFixed(1);
+    const sel = i === selectedIdx ? ' selected' : '';
+    const col = openColor(k.openness);
+    out += `<circle cx="${x}" cy="${py}" r="${i === selectedIdx ? 6.2 : 5}" fill="#181715" class="knot-dot${sel}" data-lane="pitch" data-idx="${i}"/>`;
+    out += `<circle cx="${x}" cy="${ey}" r="${i === selectedIdx ? 6.8 : 5.5}" fill="${col}" class="knot-dot${sel}" data-lane="env" data-idx="${i}"/>`;
+  });
+
+  svg.innerHTML = out;
+  updateKnotToolbar();
+}
+
+function syncControlsFromState() {
+  const meta = BUILTIN_META[activeName] || { title: activeName, desc: 'Custom vocal gesture saved in poppy.cues.' };
+  $('sel-kind').textContent = BUILTIN_META[activeName] ? 'GUIDANCE MICRO-CUE' : 'CUSTOM MICRO-CUE';
+  $('sel-title').textContent = meta.title;
+  $('sel-desc').textContent = meta.desc;
+  $('save-name').value = activeName;
+  $('gain').value = state.gain; $('gain-val').textContent = state.gain.toFixed(2);
+  xy.set(state.material, state.bounce);
+  $('xy-readout').textContent = `Warmth ${state.material.toFixed(2)} · Liveliness ${state.bounce.toFixed(2)}`;
+  $('batch-wrap').hidden = true;
+  renderGestureCanvas();
+}
+
+function buildPads() {
+  $('pads-tutor').innerHTML = '';
+  $('pads-custom').innerHTML = '';
+  let hasCustom = false;
+
+  const names = [...Object.keys(BUILTIN_META), ...Object.keys(bank).filter(k => !(k in BUILTIN_META))];
+  for (const name of names) {
+    const meta = BUILTIN_META[name] || { custom: true, key: '★', title: name, sub: 'custom cue' };
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pad' + (meta.custom ? ' has-custom' : '');
+    b.dataset.id = name;
+    b.setAttribute('aria-pressed', String(name === activeName));
+    const spark = sparkFromSpec(bank[name]);
+    b.innerHTML = `
+      <div class="pad-top">
+        <span class="pad-key">${meta.key}</span>
+        <span class="pad-led"></span>
+      </div>
+      <svg class="pad-spark" viewBox="0 0 90 18" aria-hidden="true"><path d="${spark}"/></svg>
+      <div>
+        <div class="pad-title">${meta.title}</div>
+        <div class="pad-sub">${meta.sub}</div>
+      </div>
+    `;
+    b.onclick = () => selectCue(name, true);
+    if (meta.custom) { hasCustom = true; $('pads-custom').append(b); }
+    else $('pads-tutor').append(b);
+  }
+  $('custom-wrap').hidden = !hasCustom;
+}
+
+function selectCue(name, playNow) {
+  activeName = name;
+  state.material = 0.50;
+  state.bounce = 0.50;
+  $('mod-anticipate').setAttribute('aria-pressed', String(name === 'solved'));
+  if (bank[name]) parseSpecToState(bank[name]);
+  syncControlsFromState();
+  document.querySelectorAll('.pad').forEach(p => {
+    p.setAttribute('aria-pressed', String(p.dataset.id === activeName));
+  });
+  if (playNow) audition(nextSeed());
+}
+
+async function renderSpec(s) {
+  const r = await fetch('/api/patch', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      spec: formatSpec(),
+      material: Number(state.material),
+      bounce: Number(state.bounce),
+      seed: s,
+      semitones: Number($('semitones').value),
+      focus: $('mod-focus').getAttribute('aria-pressed') === 'true',
+      anticipate: $('mod-anticipate').getAttribute('aria-pressed') === 'true',
+    }),
+  });
+  const data = await r.json();
+  if (!r.ok) throw Error(data.error || 'Synthesis error');
+  return Uint8Array.from(atob(data.wav), c => c.charCodeAt(0));
+}
+
+async function audition(s) {
+  $('spec-line').textContent = `${$('save-name').value || 'custom'}: ${formatSpec()}`;
+  const padEl = document.querySelector(`.pad[data-id="${activeName}"]`);
+  if (padEl) padEl.classList.add('playing');
+  const meta = BUILTIN_META[activeName] || { title: activeName, mood: 'nod', haptic: true };
+  stage.setPosture(meta.title.toUpperCase());
+  stage.setTelemetry(`SEED ${s} · ${state.knots.length} KNOTS`);
+
+  try {
+    const raw = await renderSpec(s);
+    latestBytes = raw;
+    const durSec = PoppyStage.drawWaveSvg($('wave'), raw, 0);
+    $('dur').textContent = durSec.toFixed(2) + 's';
+    stage.setCaption(`${meta.title} · seed ${s}`);
+    $('status').textContent = `${meta.title} · seed ${s}`;
+
+    await PoppyStage.playWav(raw, {
+      stage,
+      mood: meta.mood,
+      haptic: meta.haptic,
+      onProgress: u => {
+        if (latestBytes !== raw) return;
+        playheadU = u < 1 ? u : -1;
+        renderGestureCanvas();
+        PoppyStage.drawWaveSvg($('wave'), raw, playheadU);
+      },
+      onEnded: () => {
+        if (padEl) padEl.classList.remove('playing');
+      },
+    });
+  } catch (e) {
+    if (padEl) padEl.classList.remove('playing');
+    $('status').textContent = e.message;
+  }
+}
+
+// Interactive SVG pointer dragging + double-click to insert knot
+let drag = null;
+const svgEl = $('gesture-svg');
+
+function svgPoint(ev) {
+  const rect = svgEl.getBoundingClientRect();
+  return {
+    x: ((ev.clientX - rect.left) / rect.width) * W,
+    y: ((ev.clientY - rect.top) / rect.height) * 176,
+  };
+}
+
+svgEl.addEventListener('pointerdown', ev => {
+  const dot = ev.target.closest('.knot-dot');
+  if (!dot) return;
+  const idx = Number(dot.dataset.idx);
+  const lane = dot.dataset.lane;
+  selectedIdx = idx;
+  drag = { idx, lane, moved: false };
+  svgEl.setPointerCapture(ev.pointerId);
+  renderGestureCanvas();
+});
+
+svgEl.addEventListener('pointermove', ev => {
+  if (!drag) return;
+  const pt = svgPoint(ev);
+  const ks = state.knots;
+  const k = ks[drag.idx];
+  drag.moved = true;
+
+  if (drag.idx > 0 && drag.idx < ks.length - 1) {
+    k.ms = Math.round(clamp(xToMs(pt.x), ks[drag.idx - 1].ms + 6, ks[drag.idx + 1].ms - 6));
+  } else if (drag.idx === ks.length - 1) {
+    k.ms = Math.round(clamp(xToMs(pt.x), ks[drag.idx - 1].ms + 14, 800));
+  }
+
+  if (drag.lane === 'pitch') {
+    k.hz = yToHz(pt.y);
+  } else if (drag.idx > 0 && drag.idx < ks.length - 1) {
+    k.pressure = Number(yToPrs(pt.y).toFixed(2));
+  }
+  renderGestureCanvas();
+});
+
+svgEl.addEventListener('pointerup', () => {
+  if (!drag) return;
+  const shouldPlay = drag.moved;
+  drag = null;
+  if (shouldPlay) audition(nextSeed());
+});
+
+svgEl.addEventListener('dblclick', ev => {
+  if (ev.target.closest('.knot-dot') || state.knots.length >= MAX_KNOTS) return;
+  const pt = svgPoint(ev);
+  const targetMs = Math.round(xToMs(pt.x));
+  let insertAt = state.knots.findIndex(k => k.ms > targetMs);
+  if (insertAt <= 0) insertAt = 1;
+  const prev = state.knots[insertAt - 1], next = state.knots[insertAt];
+  if (next.ms - prev.ms < 14) return;
+  const ms = clamp(targetMs, prev.ms + 6, next.ms - 6);
+  const hz = pt.y < 94 ? yToHz(pt.y) : Math.round((prev.hz + next.hz) * 0.5);
+  const pressure = pt.y >= 94 ? Number(yToPrs(pt.y).toFixed(2)) : 0.72;
+  state.knots.splice(insertAt, 0, { ms, hz, pressure, openness: Number(clamp(0.25 + 0.55 * pressure, 0.1, 0.92).toFixed(2)) });
+  selectedIdx = insertAt;
+  renderGestureCanvas();
+  audition(nextSeed());
+});
+
+$('knot-open').oninput = () => {
+  const v = Number($('knot-open').value);
+  state.knots[selectedIdx].openness = v;
+  $('knot-open-val').textContent = v.toFixed(2);
+  renderGestureCanvas();
+};
+$('knot-open').onchange = () => audition(nextSeed());
+
+$('add-knot').onclick = () => {
+  if (state.knots.length >= MAX_KNOTS) return;
+  const i = Math.min(selectedIdx, state.knots.length - 2);
+  const a = state.knots[i], b = state.knots[i + 1];
+  if (b.ms - a.ms < 12) b.ms = a.ms + 16;
+  state.knots.splice(i + 1, 0, {
+    ms: Math.round((a.ms + b.ms) * 0.5),
+    hz: Math.round((a.hz + b.hz) * 0.5),
+    pressure: Number(clamp(Math.max(a.pressure, b.pressure, 0.60), 0.1, 0.95).toFixed(2)),
+    openness: Number(((a.openness + b.openness) * 0.5).toFixed(2)),
+  });
+  selectedIdx = i + 1;
+  renderGestureCanvas();
+  audition(nextSeed());
+};
+
+$('del-knot').onclick = () => {
+  if (state.knots.length <= 2 || selectedIdx === 0 || selectedIdx === state.knots.length - 1) return;
+  state.knots.splice(selectedIdx, 1);
+  selectedIdx = Math.min(selectedIdx, state.knots.length - 2);
+  renderGestureCanvas();
+  audition(nextSeed());
+};
+
+function encodeWav(samples, rate) {
+  const buffer = new ArrayBuffer(44 + samples.length * 2);
+  const view = new DataView(buffer);
+  const text = (o, s) => [...s].forEach((c, i) => view.setUint8(o + i, c.charCodeAt(0)));
+  text(0, 'RIFF'); view.setUint32(4, 36 + samples.length * 2, true); text(8, 'WAVEfmt ');
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true);
+  view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  text(36, 'data'); view.setUint32(40, samples.length * 2, true);
+  samples.forEach((v, i) => view.setInt16(44 + 2 * i, clamp(v, -1, 1) * 32767, true));
+  return new Blob([view], { type: 'audio/wav' });
+}
+
+$('hum-btn').onclick = async () => {
+  if (recorder) { recorder.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    });
+    const chunks = [];
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = e => chunks.push(e.data);
+    recorder.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      recorder = null;
+      $('hum-btn').dataset.rec = 'false';
+      $('hum-btn').textContent = '● Hum a cue';
+      $('status').textContent = 'Extracting Poppy vocal landmarks…';
+      try {
+        const ac = new AudioContext();
+        const decoded = await ac.decodeAudioData(await new Blob(chunks).arrayBuffer());
+        await ac.close();
+        const wavBlob = encodeWav(decoded.getChannelData(0), decoded.sampleRate);
+        const s = nextSeed();
+        const r = await fetch(`/api/capture?seed=${s}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'audio/wav' },
+          body: wavBlob,
+        });
+        const data = await r.json();
+        if (!r.ok) throw Error(data.error || 'Could not capture hum');
+        parseSpecToState(data.spec);
+        selectedIdx = Math.min(1, state.knots.length - 1);
+        syncControlsFromState();
+        const raw = Uint8Array.from(atob(data.wav), c => c.charCodeAt(0));
+        latestBytes = raw;
+        const durSec = PoppyStage.drawWaveSvg($('wave'), raw, 0);
+        $('dur').textContent = durSec.toFixed(2) + 's';
+        await PoppyStage.playWav(raw, {
+          stage,
+          mood: 'listen-perk',
+          haptic: true,
+          onProgress: u => {
+            playheadU = u < 1 ? u : -1;
+            renderGestureCanvas();
+            PoppyStage.drawWaveSvg($('wave'), raw, playheadU);
+          },
+        });
+        $('status').textContent = `Captured ${state.knots.length} vocal landmarks · ${data.stats}`;
+        toast('Captured vocal gesture onto canvas');
+      } catch (err) {
+        $('status').textContent = err.message;
+      }
+    };
+    recorder.start();
+    $('hum-btn').dataset.rec = 'true';
+    $('hum-btn').textContent = '■ Stop';
+    stage.setPosture('LISTENING…');
+    stage.triggerMood('listen-perk', 3500);
+    $('status').textContent = 'Recording… hum a short 1–2 syllable cue (“m-hm”, “hm?”, “oh!”)…';
+    setTimeout(() => recorder?.state === 'recording' && recorder.stop(), 3500);
+  } catch (err) {
+    $('status').textContent = 'Microphone unavailable: ' + err.message;
+  }
+};
+
+$('gain').oninput = () => {
+  state.gain = Number($('gain').value);
+  $('gain-val').textContent = state.gain.toFixed(2);
+  $('spec-line').textContent = `${$('save-name').value || 'custom'}: ${formatSpec()}`;
+};
+$('gain').onchange = () => audition(nextSeed());
+
+$('semitones').oninput = () => {
+  const v = Number($('semitones').value);
+  $('semi-val').textContent = `${v >= 0 ? '+' : ''}${v} st`;
+};
+$('semitones').onchange = () => audition(nextSeed());
+
+for (const id of ['mod-focus', 'mod-anticipate']) {
+  $(id).onclick = () => {
+    const next = $(id).getAttribute('aria-pressed') !== 'true';
+    $(id).setAttribute('aria-pressed', String(next));
+    audition(nextSeed());
+  };
+}
+
+$('play-btn').onclick = () => audition(nextSeed());
+$('new-take').onclick = () => audition(nextSeed());
+
+$('five-takes').onclick = async () => {
+  $('five-takes').disabled = true;
+  const grid = $('batch-grid');
+  grid.innerHTML = '';
+  $('batch-wrap').hidden = false;
+  $('status').textContent = 'Rendering 5 varied takes…';
+  try {
+    const seeds = [2, 7, 19, 41, 88].map(x => x + (seed % 17));
+    for (const [idx, s] of seeds.entries()) {
+      const raw = await renderSpec(s);
+      const u = URL.createObjectURL(new Blob([raw], { type: 'audio/wav' }));
+      const card = document.createElement('div');
+      card.className = 'var-card';
+      card.innerHTML = `<small><span>Take ${idx + 1}</span><span>seed ${s}</span></small><audio controls src="${u}"></audio>`;
+      grid.append(card);
+    }
+    $('status').textContent = '5 takes ready.';
+  } catch (e) {
+    $('status').textContent = e.message;
+  } finally {
+    $('five-takes').disabled = false;
+  }
+};
+
+$('save-btn').onclick = async () => {
+  const name = $('save-name').value.trim().toLowerCase();
+  const spec = formatSpec();
+  try {
+    const r = await fetch('/api/cues-bank', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, spec }),
+    });
+    const data = await r.json();
+    if (!r.ok) throw Error(data.error || 'Could not save cue');
+    bank = Object.fromEntries(data.cues.map(c => [c.name, c.spec]));
+    activeName = name;
+    buildPads();
+    toast(`Saved "${name}" to poppy.cues`);
+  } catch (e) {
+    $('status').textContent = e.message;
+  }
+};
+
+$('wav-btn').onclick = async () => {
+  const r = await fetch('/api/patch', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      spec: formatSpec(),
+      material: Number(state.material),
+      bounce: Number(state.bounce),
+      seed,
+      semitones: Number($('semitones').value),
+      focus: $('mod-focus').getAttribute('aria-pressed') === 'true',
+      anticipate: $('mod-anticipate').getAttribute('aria-pressed') === 'true',
+      format: 'wav',
+    }),
+  });
+  if (!r.ok) return;
+  const url = URL.createObjectURL(await r.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `poppy-${$('save-name').value || 'cue'}-s${seed}.wav`;
+  a.click();
+};
+
+const KEY_ORDER = ['step-done', 'hint-nudge', 'try-again', 'idea-chime', 'solved', 'focus-bell'];
+window.addEventListener('keydown', ev => {
+  if (ev.repeat || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+  if (ev.code === 'Space') {
+    ev.preventDefault();
+    audition(nextSeed());
+    return;
+  }
+  const n = Number(ev.key);
+  if (n >= 1 && n <= 6 && !ev.metaKey && !ev.ctrlKey) {
+    ev.preventDefault();
+    selectCue(KEY_ORDER[n - 1], true);
+  }
+});
+
+(async () => {
+  try {
+    const r = await fetch('/api/cues-bank');
+    if (r.ok) {
+      const data = await r.json();
+      bank = Object.fromEntries(data.cues.map(c => [c.name, c.spec]));
+    }
+  } catch (_) {}
+  if (bank[activeName]) parseSpecToState(bank[activeName]);
+  $('mod-anticipate').setAttribute('aria-pressed', String(activeName === 'solved'));
+  buildPads();
+  syncControlsFromState();
+})();
+</script>
+</body>
+</html>
