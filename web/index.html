@@ -24,7 +24,7 @@
       <h1>Play Poppy like an instrument.</h1>
       <p class="lead">Trigger conversational acts, overlap homework guidance micro-cues in real time, and drag the 2D expression pad to steer Poppy's energy and phrasing.</p>
     </div>
-    <div class="kbd-hint">Keys <kbd>1</kbd>–<kbd>8</kbd> <kbd>Q</kbd>–<kbd>Y</kbd> <kbd>A</kbd>–<kbd>L</kbd> · <kbd>Space</kbd> fresh seed</div>
+    <div class="kbd-hint">Keys <kbd>1</kbd>–<kbd>8</kbd> <kbd>Q</kbd>–<kbd>Y</kbd> <kbd>A</kbd>–<kbd>K</kbd> · <kbd>Space</kbd> fresh seed</div>
   </div>
 
   <div class="split">
@@ -35,7 +35,7 @@
       <div class="group-label"><span>Guidance &amp; Micro-Voice (polyphonic overlay)</span><span>Keys Q – Y</span></div>
       <div class="pads" id="pads-tutor"></div>
 
-      <div class="group-label"><span>Lifecycle &amp; Hardware Tactile</span><span>Keys A – L</span></div>
+      <div class="group-label"><span>Lifecycle &amp; Hardware Tactile</span><span>Keys A – K</span></div>
       <div class="pads" id="pads-body"></div>
     </section>
 
@@ -116,15 +116,14 @@ const ITEMS = {
     { id: 'focus-bell',  key: 'Y', type: 'patch', mood: 'wake-glow',     haptic: false,title: 'Focus Hum',  sub: '340 ms · calm',   energy: 0.50, pace: 0.50, spark: 'M4 13 Q36 8 64 11 T86 14', desc: 'Quiet, low settling hum to begin or wrap up study time.' },
   ],
   body: [
-    { id: 'goodbye',      key: 'A', type: 'act',  event: 'sleep',      mood: 'sleep',         title: 'Goodnight',    sub: '5 phrasings', energy: 0.26, pace: 0.58, spark: 'M4 6 Q34 10 62 14 T86 17', desc: 'Good-night, sleepy exhale, lullaby triad, or gentle bye.' },
-    { id: 'head-shake',   key: 'S', type: 'act',  event: 'head-shake', mood: 'gentle-wiggle', title: 'Head Shake',   sub: '3 phrasings', energy: 0.56, pace: 0.46, spark: 'M4 9 L22 6 L42 12 L62 6 L86 11', desc: 'Crisp “uh-uh”, playful “no-no-no”, or quick head-rattle.' },
-    { id: 'charge',       key: 'D', type: 'act',  event: 'charging',   mood: 'wake-glow',     title: 'Charge Perk',  sub: 'vocal alt',   energy: 0.65, pace: 0.48, spark: 'M4 15 Q34 12 58 6 T86 3', desc: 'Optional vocal plug-in perk (shipping firmware currently uses Confirm on USB plug-in and Touch Down on unplug).' },
-    { id: 'yawn',         key: 'F', type: 'mood', event: 'idle',       mood: 'sleep',         title: 'Idle (Yawn)',  sub: 'handmade',    energy: 0.15, pace: 0.65, spark: 'M4 13 Q32 6 58 12 T86 17', desc: 'Low rising stagger with two swells and soft exhale.' },
-    { id: 'touch-click',  key: 'G', type: 'cue',  event: null,         mood: '', haptic: true,title: 'Touch Click',  sub: '58 ms · press',energy: 0.50, pace: 0.50, spark: 'M4 15 L14 3 L28 15 L86 15', desc: 'Crisp capacitive press click paired with Haptic::Press.' },
-    { id: 'touch-down',   key: 'H', type: 'cue',  event: null,         mood: '', haptic: true,title: 'Touch Down',   sub: 'release / unplug',energy: 0.50, pace: 0.50, spark: 'M4 14 L18 6 Q42 15 86 15', desc: 'Soft release thump used on touch lift and USB unplug (paired with Haptic::Release).' },
-    { id: 'loading-tick', key: 'J', type: 'cue',  event: null,         mood: '', haptic: true,title: 'Loading Tick', sub: '14 ms · tick', energy: 0.50, pace: 0.50, spark: 'M4 15 L12 8 L20 15 L86 15', desc: 'Ultra-soft rising 3-tick cadence during Processing (paired with Haptic::Loading).' },
-    { id: 'confirm',      key: 'K', type: 'cue',  event: null,         mood: 'nod',haptic:true,title:'Confirm',      sub: 'plug-in / ok', energy: 0.50, pace: 0.50, spark: 'M4 14 L18 7 L30 14 L46 4 L62 14 L86 14', desc: 'Clean two-tap confirm used on USB plug-in, settings applied, and pairing.' },
-    { id: 'reset-warn',   key: 'L', type: 'cue',  event: null,         mood: 'oops',haptic:true,title:'Reset Warn',  sub: '190 ms · hold',energy: 0.50, pace: 0.50, spark: 'M4 10 L26 10 L36 15 L56 10 L86 15', desc: 'Low tactile double-pulse during factory-reset hold.' },
+    { id: 'goodbye',      key: 'A', type: 'act',  event: 'sleep',      mood: 'sleep',         title: 'Goodnight',    sub: '5 phrasings',     energy: 0.26, pace: 0.58, spark: 'M4 6 Q34 10 62 14 T86 17', desc: 'Good-night, sleepy exhale, lullaby triad, or gentle bye.' },
+    { id: 'head-shake',   key: 'S', type: 'act',  event: 'head-shake', mood: 'gentle-wiggle', title: 'Head Shake',   sub: '3 phrasings',     energy: 0.56, pace: 0.46, spark: 'M4 9 L22 6 L42 12 L62 6 L86 11', desc: 'Crisp “uh-uh”, playful “no-no-no”, or quick head-rattle.' },
+    { id: 'yawn',         key: 'D', type: 'mood', event: 'idle',       mood: 'sleep',         title: 'Idle (Yawn)',  sub: 'handmade',        energy: 0.15, pace: 0.65, spark: 'M4 13 Q32 6 58 12 T86 17', desc: 'Low rising stagger with two swells and soft exhale.' },
+    { id: 'touch-click',  key: 'F', type: 'cue',  event: null,         mood: '', haptic: true,title: 'Touch Click',  sub: '39 ms · press',   energy: 0.50, pace: 0.50, spark: 'M4 15 L14 3 L28 15 L86 15', desc: 'Firmware capacitive press click (1.25× pitch, 1.5× speed, Haptic::Press).' },
+    { id: 'touch-down',   key: 'G', type: 'cue',  event: null,         mood: '', haptic: true,title: 'Touch Down',   sub: '125 ms · unplug', energy: 0.50, pace: 0.50, spark: 'M4 14 L18 6 Q42 15 86 15', desc: 'Firmware release & USB unplug thump (2.0× speed, 0.5× gain, Haptic::Release).' },
+    { id: 'loading-tick', key: 'H', type: 'cue',  event: null,         mood: '', haptic: true,title: 'Loading Tick', sub: '14 ms · 3-step',  energy: 0.50, pace: 0.50, spark: 'M4 15 L12 8 L20 15 L86 15', desc: 'Firmware rising 3-tick Processing cadence (1.00 / 1.05 / 1.10× pitch).' },
+    { id: 'confirm',      key: 'J', type: 'cue',  event: null,         mood: 'nod',haptic:true,title:'Confirm',      sub: '145 ms · plug-in',energy: 0.50, pace: 0.50, spark: 'M4 14 L18 7 L30 14 L46 4 L62 14 L86 14', desc: 'Firmware USB plug-in, settings applied, and pairing confirm (Haptic::Press).' },
+    { id: 'reset-warn',   key: 'K', type: 'cue',  event: null,         mood: 'oops',haptic:true,title:'Reset Warn',  sub: '190 ms · hold',   energy: 0.50, pace: 0.50, spark: 'M4 10 L26 10 L36 15 L56 10 L86 15', desc: 'Firmware low tactile double-pulse during factory-reset hold.' },
   ],
 };
 

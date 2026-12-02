@@ -419,12 +419,20 @@ impl Creature {
 
     /// Trigger a built-in tactile cue on a polyphonic overlay slot (mixes over active voice).
     pub fn cue(&mut self, cue: Cue) {
+        let seed = self.rng.next_u32();
         let (pitch, speed, gain) = match cue {
             Cue::TouchClick => (1.25, 1.5, 1.0),
             Cue::TouchDown => (1.0, 2.0, 0.5),
-            _ => (1.0, 1.0, 1.0),
+            Cue::LoadingTick => {
+                let p = match seed % 3 {
+                    0 => 1.00,
+                    1 => 1.05,
+                    _ => 1.10,
+                };
+                (p, 1.0, 1.0)
+            }
+            Cue::Confirm | Cue::ResetWarn => (1.0, 1.0, 1.0),
         };
-        let seed = self.rng.next_u32();
         if let Ok(eng) = CueEngine::new(
             cue,
             CueConfig {
@@ -504,7 +512,7 @@ impl Creature {
     pub fn event(&mut self, event: Event, now_ms: u32) {
         self.advance_clock(now_ms);
 
-        // Tactile micro-cues fire immediately on an overlay slot without interrupting voice posture.
+        // Tactile micro-cues & USB plug-in fire immediately without interrupting voice posture.
         match event {
             Event::TouchClick => {
                 self.cue(Cue::TouchClick);
@@ -512,6 +520,15 @@ impl Creature {
             }
             Event::TouchDown => {
                 self.cue(Cue::TouchDown);
+                return;
+            }
+            Event::Charging => {
+                self.push_sync(0, SyncKind::Visual(VisualKind::WakeGlow));
+                if self.engine.is_finished() {
+                    self.cue(Cue::Confirm);
+                } else {
+                    self.push_sync(0, SyncKind::Haptic(HapticKind::Press));
+                }
                 return;
             }
             _ => {}
@@ -626,18 +643,7 @@ impl Creature {
                 self.push_sync(0, SyncKind::Visual(VisualKind::SleepFade));
                 act(Act::Goodbye, energy)
             }
-            Event::Charging => {
-                let energy = if was_asleep || was_idle {
-                    0.18
-                } else {
-                    self.mind.engagement = lift(self.mind.engagement, 0.35);
-                    self.mind.idle_ms = 0;
-                    0.55 + 0.35 * self.mind.engagement
-                };
-                self.push_sync(0, SyncKind::Visual(VisualKind::WakeGlow));
-                act(Act::Charge, energy)
-            }
-            Event::TouchClick | Event::TouchDown => unreachable!(),
+            Event::TouchClick | Event::TouchDown | Event::Charging => unreachable!(),
         };
 
         let take = self.performed(event, take);
@@ -649,7 +655,6 @@ impl Creature {
             Event::Thinking => 0.55,
             Event::Idle => 0.72,
             Event::Sleep if was_idle => 0.78,
-            Event::Charging if was_asleep || was_idle => 0.62,
             _ => 1.0,
         };
         if self.focus() {

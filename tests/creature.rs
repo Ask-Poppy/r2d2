@@ -110,19 +110,11 @@ fn physical_actions_and_tactile_cues_work_through_one_engine() {
     let shaken = drain(&mut c, 512, 3.);
     assert!(shaken.iter().any(|&v| v.unsigned_abs() > 1000));
 
-    // Charging always uses Act::Charge—perkier when awake, softer when asleep.
+    // Charging matches shipping firmware: tactile Confirm cue when idle, silent during speech.
     c.event(Event::Charging, 7_000);
-    assert_eq!(c.mind().act, Some(Act::Charge));
-    let awake_charge = drain(&mut c, 512, 2.);
-    let rms =
-        |s: &[i16]| (s.iter().map(|&v| (v as f64).powi(2)).sum::<f64>() / s.len() as f64).sqrt();
-
-    c.event(Event::Sleep, 10_000);
-    let _ = drain(&mut c, 512, 2.);
-    c.event(Event::Charging, 13_000);
-    assert_eq!(c.mind().act, Some(Act::Charge));
-    let asleep_charge = drain(&mut c, 512, 2.);
-    assert!(rms(&asleep_charge) < rms(&awake_charge));
+    assert_eq!(c.mind().act, None);
+    let plug_in = drain(&mut c, 512, 0.5);
+    assert!(plug_in.iter().any(|&v| v.unsigned_abs() > 1000));
 }
 
 #[test]

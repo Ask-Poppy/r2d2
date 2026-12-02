@@ -16,14 +16,28 @@ type Result<T> = std::result::Result<T, Box<dyn Error>>;
 const PREVIEW_GAIN: f32 = 0.35;
 
 fn render_cue(cue: Cue, config: Config) -> Result<Vec<i16>> {
+    // Match shipping firmware `runtime/src/dsp.rs` defaults for each tactile cue.
+    let (base_pitch, speed, base_gain) = match cue {
+        Cue::TouchClick => (1.25, 1.5, 1.0),
+        Cue::TouchDown => (1.0, 2.0, 0.5),
+        Cue::LoadingTick => {
+            let p = match config.seed % 3 {
+                0 => 1.00,
+                1 => 1.05,
+                _ => 1.10,
+            };
+            (p, 1.0, 1.0)
+        }
+        Cue::Confirm | Cue::ResetWarn => (1.0, 1.0, 1.0),
+    };
     let mut engine = CueEngine::new(
         cue,
         CueConfig {
             sample_rate: config.sample_rate,
-            pitch: config.pitch,
-            gain: config.gain,
+            pitch: (base_pitch * config.pitch).clamp(0.5, 2.0),
+            speed,
+            gain: (base_gain * config.gain).clamp(0.0, 1.0),
             seed: config.seed,
-            ..CueConfig::default()
         },
     )
     .map_err(|e| format!("invalid touch settings: {e:?}"))?;
